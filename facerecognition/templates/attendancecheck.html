@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <title>출결 조회</title>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+
+        .header-nav {
+            background-color: #007593;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 25px 20px;
+            position: relative;
+            box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-nav nav {
+            display: flex;
+            gap: 20px;
+        }
+
+        .header-nav nav a {
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            font-size: 18px;
+        }
+
+        .header-nav nav a.active {
+            color: #007593;
+            background-color: white;
+            border-radius: 4px;
+        }
+
+        .user-info {
+            position: absolute;
+            right: 20px;
+            color: white;
+            font-size: 0.9em;
+        }
+
+        .user-info a {
+            color: white;
+            margin-left: 10px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .content {
+            margin: 20px auto;
+            padding: 20px;
+            max-width: 800px;
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .content h2, .content h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .circle-box-container {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+        }
+
+        .circle-box {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .circle-box.attendance { background-color: #D1F2A5; color: black; }
+        .circle-box.late { background-color: #A7D3F2; color: black; }
+        .circle-box.absent { background-color: #F2A7A7; color: black; }
+        .circle-box.unknown { background-color: #e1e1e1; color: #666; }
+
+        .week-container {
+            margin-top: 20px;
+            padding: 10px 20px;
+        }
+
+        .week-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            align-items: center;
+            background-color: #f9f9f9;
+        }
+
+        .week-row span {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .status-label {
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: bold;
+            color: black;
+        }
+
+        .status-label.attendance { background-color: #7cc576; } /* 출석 - 초록색 */
+        .status-label.late { background-color: #5d9de6; } /* 지각 - 파란색 */
+        .status-label.absent { background-color: #e57373; } /* 결석 - 빨간색 */
+        .status-label.unknown { background-color: #ccc; color: #666; } /* 미정 - 회색 */
+    </style>
+</head>
+<body>
+
+<div class="header-nav">
+    <nav>
+        <a href="{{ url_for('account') }}" class="active">계정</a>
+        <a href="{{ url_for('dashboard') }}">대시보드</a>
+        <a href="{{ url_for('calendar') }}">캘린더</a>
+    </nav>
+    <div class="user-info">
+        {{ session['username'] }}님
+        {% if session['is_admin'] == 1 %} (교수) {% else %} (학생) {% endif %}
+        <a href="{{ url_for('logout') }}">로그아웃</a>
+    </div>
+</div>
+
+<div class="content">
+    <h2>출결 조회</h2>
+    <div class="circle-box-container">
+        <div class="circle-box attendance">출석<br>{{ attendance_count }}회</div>
+        <div class="circle-box late">지각<br>{{ tardy_count }}회</div>
+        <div class="circle-box absent">결석<br>{{ absence_count }}회</div>
+        <div class="circle-box unknown">미정<br>{{ unknown_count }}회</div>
+    </div>
+
+    <h3>출석 기간 조회</h3>
+    <div class="week-container">
+        {% for week, status in attendance_by_week.items() %}
+        <div class="week-row">
+            <span>{{ week }}주차</span>
+            <span class="status-label {{ status|lower }}">{{ status }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+</body>
+</html>

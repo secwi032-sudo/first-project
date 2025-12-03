@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <title>출결 조회</title>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+
+        /* 상단 네비게이션 바 */
+        .header-nav {
+            background-color: #007593;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 25px 20px;
+            position: relative;
+            box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-nav nav {
+            display: flex;
+            gap: 20px;
+        }
+
+        .header-nav nav a {
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            font-size: 18px;
+        }
+
+        .header-nav nav a.active {
+            color: #007593;
+            background-color: white;
+            border-radius: 4px;
+        }
+
+        .header-nav nav a:hover {
+            background-color: #ddd;
+            color: black;
+        }
+
+        /* 오른쪽 사용자 정보 스타일 */
+        .user-info {
+            position: absolute;
+            right: 20px;
+            color: white;
+            font-size: 0.9em;
+        }
+
+        .user-info a {
+            color: white;
+            margin-left: 10px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .content {
+            padding: 20px;
+            max-width: 1200px;
+            margin: 20px auto;
+            display: flex;
+            gap: 20px;
+        }
+
+        .camera-box,
+        .attendance-check-box {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+
+        .camera-box {
+            flex: 3;
+            position: relative;
+        }
+
+        .attendance-check-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .camera-box img {
+            width: 100%;
+            height: 570px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+
+        .button-group button {
+            background-color: #007593;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .button-group button:hover {
+            background-color: #005f73;
+        }
+
+        .attendance-list h4 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .attendance-list ul {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+            text-align: center;
+            width: 100%;
+        }
+
+        .attendance-list li {
+            padding: 8px;
+            border-bottom: 1px solid #ddd;
+            color: #333;
+        }
+
+        .attendance-list li:last-child {
+            border-bottom: none;
+        }
+
+        /* 팝업 스타일 */
+        #tracking-popup {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #ffffff;
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        #tracking-popup p {
+            font-size: 18px;
+            font-weight: 500;
+            color: #333333;
+            margin-bottom: 20px;
+        }
+
+        #tracking-popup button {
+            display: inline-block;
+            margin: 10px 5px;
+            padding: 10px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        #tracking-popup button:first-child {
+            background-color: #4CAF50;
+            /* 확인됨 버튼: 초록색 */
+            color: white;
+        }
+
+        #tracking-popup button:first-child:hover {
+            background-color: #45a049;
+        }
+
+        #tracking-popup button:last-child {
+            background-color: #F44336;
+            /* 결석 처리 버튼: 빨간색 */
+            color: white;
+        }
+
+        #tracking-popup button:last-child:hover {
+            background-color: #d32f2f;
+        }
+
+        /* 팝업 페이드인 애니메이션 */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -60%);
+            }
+
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+
+        .notification {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: #ffcccb;
+            padding: 10px 20px;
+            border: 1px solid red;
+            border-radius: 5px;
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 상단 네비게이션 바 -->
+    <div class="header-nav">
+        <nav>
+            <a href="{{ url_for('account') }}" class="active">계정</a>
+            <a href="{{ url_for('dashboard') }}">대시보드</a>
+            <a href="{{ url_for('calendar') }}">캘린더</a>
+        </nav>
+        <div class="user-info">
+            {{ session['username'] }}님
+            {% if session['is_admin'] == 1 %} (교수) {% else %} (학생) {% endif %}
+            <a href="{{ url_for('logout') }}">로그아웃</a>
+        </div>
+    </div>
+
+    <!-- 메인 콘텐츠 -->
+    <div class="content">
+        <!-- 캠 박스 -->
+        <div class="camera-box">
+            <h3>캠 영역</h3>
+            <img src="{{ url_for('video_feed', class_id=class_id, week=week) }}" alt="Camera Feed">
+            <div class="button-group">
+                <button onclick="startAttendance()">출결 시작</button>
+                <button onclick="endAttendance()">출결 종료</button>
+                <button onclick="startTracking()">트레킹 시작</button>
+            </div>
+        </div>
+
+        <!-- 출석 확인 박스 -->
+        <div class="attendance-check-box">
+            <h3>출석 확인</h3>
+            <div
+                style="height: 570px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                <h4>출석 학생 리스트</h4>
+                <ul id="attendance-list" style="list-style-type: none; padding: 0; text-align: center;">
+                    <!-- 출석한 학생 이름을 동적으로 추가할 영역 -->
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- 팝업 -->
+    <div id="tracking-popup">
+        <p id="tracking-message"></p>
+        <button onclick="resolveTrackingIssue('confirmed')">확인됨</button>
+        <button onclick="resolveTrackingIssue('unconfirmed')">결석 처리</button>
+        <button onclick="closePopup()">닫기</button>
+
+    </div>
+
+
+    <!-- Hidden inputs for class_id and week -->
+    <input type="hidden" id="class_id" value="{{ class_id }}">
+    <input type="hidden" id="week" value="{{ week }}">
+    </div>
+
+    <!-- 알림 영역 -->
+    <div id="notifications" style="position: fixed; top: 10px; right: 10px; z-index: 1000;"></div>
+
+    <script>
+
+
+        function fetchNotifications() {
+            fetch('/get_notifications')
+                .then(response => response.json())
+                .then(data => {
+                    const notificationsDiv = document.getElementById('notifications');
+
+                    // 여러 메시지를 합쳐 하나의 문자열로 생성
+                    if (data.notifications && data.notifications.length > 0) {
+                        const combinedMessage = data.notifications.join('\n'); // 줄바꿈으로 메시지 병합
+
+                        // 기존 알림창 제거
+                        notificationsDiv.innerHTML = '';
+
+                        // 새로운 알림창 생성
+                        const notification = document.createElement('div');
+                        notification.className = 'notification';
+                        notification.style.backgroundColor = '#ffcccb';
+                        notification.style.padding = '10px 20px';
+                        notification.style.marginBottom = '10px';
+                        notification.style.border = '1px solid red';
+                        notification.style.borderRadius = '5px';
+                        notification.style.color = '#333';
+                        notification.innerText = combinedMessage;
+
+                        notificationsDiv.appendChild(notification);
+
+                        // 5초 후 알림 제거
+                        setTimeout(() => {
+                            notificationsDiv.removeChild(notification);
+                        }, 5000);
+                    }
+                })
+                .catch(err => console.error('Failed to fetch notifications:', err));
+        }
+
+
+        function pollMissingStudents() {
+            const classId = document.getElementById('class_id').value;
+            const week = document.getElementById('week').value;
+
+            // 서버에서 감지되지 않은 학생 상태를 요청
+            fetch(`/check_missing_students?class_id=${classId}&week=${week}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.missing_students && data.missing_students.length > 0) {
+                        const student = data.missing_students[0]; // 첫 번째 감지되지 않은 학생만 팝업 표시
+                        showPopupForMissingStudent(student.name, student.id);
+                    }
+                })
+                .catch(error => console.error('Error fetching missing students:', error));
+        }
+
+        function resolveTrackingIssue(action) {
+            const popup = document.getElementById("tracking-popup");
+            const studentId = popup.getAttribute("data-student-id");
+            const classId = document.getElementById("class_id").value;
+            const week = document.getElementById("week").value;
+
+            // student_id 값 확인
+            if (!studentId) {
+                console.error("Error: student_id is undefined");
+                alert("학생 ID가 제대로 전달되지 않았습니다.");
+                return; // 처리 중단
+            }
+
+            fetch('/teacher_response', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    student_id: studentId,
+                    class_id: classId,
+                    week: week,
+                    response: action
+                })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    alert(data.message);
+                    popup.style.display = "none";
+                    isPopupVisible = false; // 팝업 상태를 초기화
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('처리 중 오류가 발생했습니다.');
+                    isPopupVisible = false; // 오류 발생 시 팝업 상태 초기화
+                });
+        }
+
+        // 출석 확인 함수 (서버에서 출석 정보를 받아와서 업데이트)
+        function updateAttendanceList() {
+            const classId = document.getElementById('class_id').value;
+            const week = document.getElementById('week').value;
+
+            // 서버에서 출석 정보를 가져오는 요청
+            fetch(`/get_attendance?class_id=${classId}&week=${week}`)  // week를 추가
+                .then(response => response.json())
+                .then(data => {
+                    const attendanceList = document.getElementById('attendance-list');
+                    attendanceList.innerHTML = '';  // 기존 리스트 초기화
+
+                    // 데이터가 존재하는지 확인
+                    if (data.present_students && data.present_students.length > 0) {
+                        data.present_students.forEach(student => {
+                            const listItem = document.createElement('li');
+                            listItem.textContent = student;  // 학생 이름 추가
+                            attendanceList.appendChild(listItem);
+                        });
+                    } else {
+                        // 출석 학생이 없는 경우
+                        attendanceList.innerHTML = '<li>출석한 학생이 없습니다.</li>';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching attendance:', error);
+                });
+        }
+
+        //출석 시작 함수
+        function startAttendance() {
+            const classId = document.getElementById('class_id').value;
+            const week = document.getElementById('week').value;
+
+            // JSON 형식으로 데이터 보내기
+            fetch('/start_attendance', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'  // 요청 헤더에 Content-Type 명시
+                },
+                body: JSON.stringify({  // 데이터를 JSON 형식으로 전송
+                    class_id: classId,
+                    week: week
+                })
+            })
+
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'attendance started') {
+                        alert("출석이 시작되었습니다.");
+                        // 출석 리스트를 업데이트하기 위해 주기적으로 호출
+                        setInterval(updateAttendanceList, 10000);  // 10초마다 업데이트
+                    }
+                })
+
+        }
+
+        function startTracking() {
+            const classId = document.getElementById('class_id').value;
+            const week = document.getElementById('week').value;
+
+            fetch('/start_tracking', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ class_id: classId, week: week })
+            })
+                .then(response => {
+                    // HTTP 상태 코드가 성공 범위(200-299)인지 확인
+                    if (!response.ok) {
+                        throw new Error(`서버 오류: ${response.status} - ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.status === "Tracking started") {
+                        alert("트레킹이 시작되었습니다.");
+                    } else {
+                        // 서버가 실패 메시지를 반환한 경우 처리
+                        alert(`트레킹 시작 실패: ${data.message || "알 수 없는 오류"}`);
+                    }
+                })
+                .catch(error => {
+                    // 네트워크 또는 기타 문제 처리
+                    console.error('트레킹 시작 중 오류 발생:', error);
+                    alert(`트레킹 시작 중 문제가 발생했습니다: ${error.message}`);
+                });
+        }
+
+        function stopTracking() {
+            fetch('/stop_tracking', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('서버 응답 오류');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.status === 'Tracking stopped') {
+                        alert("트레킹이 종료되었습니다."); // 트레킹 종료 알림
+                    } else {
+                        alert("트레킹 종료 실패: 예상치 못한 응답입니다."); // 응답 확인 실패 알림
+                    }
+                })
+                .catch(error => {
+                    console.error('트레킹 종료 중 오류:', error);
+                    alert("트레킹 종료 중 문제가 발생했습니다. 다시 시도해주세요."); // 오류 발생 알림
+                });
+        }
+
+        let isPopupVisible = false; // 팝업 표시 여부를 추적하는 변수
+
+        function showPopupForMissingStudent(studentName, studentId) {
+            if (isPopupVisible) return; // 이미 팝업이 열려 있으면 새 팝업을 열지 않음
+            isPopupVisible = true; // 팝업 열기 상태로 설정
+
+            const popup = document.getElementById("tracking-popup");
+            const message = document.getElementById("tracking-message");
+            message.textContent = `${studentName} 학생의 얼굴이 감지되지 않았습니다.`;
+            popup.setAttribute("data-student-id", studentId);
+            popup.style.display = "block";
+        }
+
+        function closePopup() {
+            const popup = document.getElementById("tracking-popup");
+            popup.style.display = "none";
+            isPopupVisible = false;
+        }
+
+        function endAttendance() {
+            const classId = document.getElementById('class_id').value;
+            const week = document.getElementById('week').value;
+
+            fetch('/end_attendance', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ class_id: classId, week: week })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'Attendance ended') {
+                        alert("출석이 종료되었습니다.");
+                        window.location.href = data.redirect_url || `/studentlist/${classId}/${week}`;
+                    } else {
+                        alert('출석 종료 중 문제가 발생했습니다. 다시 시도해주세요.');
+                    }
+                })
+                .catch(error => {
+                    console.error("출석 종료 중 오류:", error);
+                    alert("출석 종료 중 문제가 발생했습니다. 다시 시도해주세요.");
+                });
+        }
+
+
+
+        setInterval(updateAttendanceList, 10000);  // 10초마다 업데이트
+        setInterval(pollMissingStudents, 30000); // 30초마다 감지되지 않은 학생 확인
+        setInterval(fetchNotifications, 5000);
+    </script>
+</body>
+
+</html>

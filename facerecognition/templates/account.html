@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <title>계정</title>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+
+        /* 상단 네비게이션 바 */
+        .header-nav {
+            background-color: #007593;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 25px 20px;
+            position: relative;
+            box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-nav nav {
+            display: flex;
+            gap: 20px;
+        }
+
+        .header-nav nav a {
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            font-size: 18px;
+        }
+
+        .header-nav nav a.active {
+            color: #007593;
+            background-color: white;
+            border-radius: 4px;
+        }
+
+        .header-nav nav a:hover {
+            background-color: #ddd;
+            color: black;
+        }
+
+        /* 오른쪽 사용자 정보 스타일 */
+        .user-info {
+            position: absolute;
+            right: 20px;
+            color: white;
+            font-size: 0.9em;
+        }
+
+        .user-info a {
+            color: white;
+            margin-left: 10px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        /* 사용자 정보 컨테이너 스타일 */
+        .user-info-container {
+            background-color: #e9e9e9;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            width: 100%;
+            max-width: 300px;
+            box-sizing: border-box;
+        }
+
+        .user-info-container img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin-bottom: 10px;
+        }
+
+        .user-info-container h2 {
+            margin: 10px 0;
+            color: black;
+        }
+
+        .user-info-container p {
+            margin: 5px 0;
+            color: #555;
+        }
+
+        .class-list {
+            margin-top: 30px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .class-list ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .class-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background-color: #fff;
+            margin-bottom: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        .attendance-button {
+            display: inline-block;
+            padding: 8px 12px;
+            background-color: #007593;
+            color: white;
+            text-align: center;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            border-radius: 5px;
+            text-decoration: none;
+            margin-left: 10px;
+        }
+
+        .attendance-button:hover {
+            background-color: #005f73;
+        }
+
+        .profile-image {
+            width: 150px;
+            height: auto;
+            border-radius: 50%;
+        }
+
+        /* 경고 팝업 스타일 */
+        #warning-modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: white;
+            border: 2px solid #007593;
+            padding: 20px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            text-align: center;
+            width: 80%;
+            max-width: 300px;
+            border-radius: 10px;
+        }
+
+        #warning-modal p {
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+
+        #warning-modal button {
+            padding: 10px 20px;
+            margin: 0 10px;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        #confirm-button {
+            background-color: #007593;
+        }
+
+        #deny-button {
+            background-color: #d9534f;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 상단 네비게이션 바 -->
+    <div class="header-nav">
+        <nav>
+            <a href="{{ url_for('account') }}" class="active">계정</a>
+            <a href="{{ url_for('dashboard') }}">대시보드</a>
+            <a href="{{ url_for('calendar') }}">캘린더</a>
+        </nav>
+        <div class="user-info">
+            {{ session['username'] }}님
+            {% if session['is_admin'] == 1 %} (교수) {% else %} (학생) {% endif %}
+            <a href="{{ url_for('logout') }}">로그아웃</a>
+        </div>
+    </div>
+
+    <!-- 계정 페이지 콘텐츠 -->
+    <div class="content">
+        <div class="user-info-section">
+            <img src="{{ url_for('static', filename='images/user.png') }}" alt="사용자 프로필 사진" class="profile-image">
+            <div class="user-details">
+                <h2>{{ user_info.username }} 님</h2>
+
+                <!-- 교수와 학생에 따라 학번 또는 아이디 표시 -->
+                <p>
+                    <strong>
+                        {% if session['is_admin'] == 1 %}
+                        아이디:
+                        {% else %}
+                        학번:
+                        {% endif %}
+                    </strong> {{ user_info.studentID }}
+                </p>
+                <p><strong>소속 학과:</strong> {{ user_info.department }}</p>
+            </div>
+        </div>
+
+        <!-- 학생일 때 수강 중인 과목 리스트 표시 -->
+        {% if session['is_admin'] == 0 %}
+        <div class="class-list">
+            <h3>수강 중인 과목</h3>
+            <ul>
+                {% for class in enrolled_classes %}
+                <li>
+                    <span>{{ class.class_name }} - {{ class.section }}분반</span>
+                    <a href="{{ url_for('attendancecheck', class_id=class.class_id) }}" class="attendance-button">출결
+                        조회</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- 교수일 때 가르치는 과목 리스트 표시 -->
+        {% if session['is_admin'] == 1 %}
+        <div class="class-list">
+            <h3>과목 리스트</h3>
+            <ul>
+                {% for class in teaching_classes %}
+                <li style="display: flex; align-items: center; margin-bottom: 10px;">
+                    <span style="flex-grow: 1;">{{ class.class_name }} - {{ class.section }}분반</span>
+                    <a href="{{ url_for('studentlist', class_id=class.class_id, week=1) }}" class="attendance-button">출결
+                        조회</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+        <!-- 경고 팝업 모달 -->
+        <div id="warning-modal">
+            <p id="warning-text"></p>
+            <button id="confirm-button" onclick="handleConfirmation(true)">확인됨</button>
+            <button id="deny-button" onclick="handleConfirmation(false)">확인되지 않음</button>
+        </div>
+
+        <!-- JavaScript 코드 -->
+        {% if session['is_admin'] == 1 %}
+        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <script>
+            function checkWarnings() {
+                $.ajax({
+                    url: "/check_warnings",
+                    method: "GET",
+                    success: function (warnings) {
+                        if (warnings.length > 0) {
+                            const warning = warnings[0];
+                            $("#warning-text").text(`${warning.username} 학생의 얼굴이 인식되지 않고 있습니다.`);
+                            $("#warning-modal").show();
+                            $("#warning-modal").data("studentId", warning.student_id);
+                        }
+                    }
+                });
+            }
+
+            setInterval(checkWarnings, 10000);
+
+            function handleConfirmation(isConfirmed) {
+                const studentId = $("#warning-modal").data("studentId");
+                const action = isConfirmed ? "확인됨" : "확인되지 않음";
+
+                $.ajax({
+                    url: `/confirm_warning/${studentId}`,
+                    method: "POST",
+                    data: { action: action },
+                    success: function () {
+                        $("#warning-modal").hide();
+                        checkWarnings();
+                    }
+                });
+            }
+        </script>
+        {% endif %}
+
+</body>
+
+</html>

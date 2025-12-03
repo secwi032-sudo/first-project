@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <title>캘린더</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@5.7.0/main.min.css">
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+
+        /* 상단 네비게이션 바 */
+        .header-nav {
+            background-color: #007593;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 25px 20px;
+            position: relative;
+            box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-nav nav {
+            display: flex;
+            gap: 20px;
+        }
+
+        .header-nav nav a {
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            font-size: 18px;
+        }
+
+        /* 활성화된 링크 스타일 */
+        .header-nav nav a.active {
+            color: #007593;
+            background-color: white;
+            border-radius: 4px;
+        }
+
+        .header-nav nav a:hover {
+            background-color: #ddd;
+            color: black;
+        }
+
+        /* 오른쪽 사용자 정보 스타일 */
+        .user-info {
+            position: absolute;
+            right: 20px;
+            color: white;
+            font-size: 0.9em;
+        }
+
+        .user-info a {
+            color: white;
+            margin-left: 10px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        /* 캘린더 래퍼의 배경색 */
+        .calendar-wrapper {
+            max-width: 1000px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: rgb(233, 184, 0); /* 노란색 배경 */
+            border-radius: 10px;
+        }
+
+        #calendar {
+            width: 100%;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+
+        .modal-header {
+            background-color: #007593;
+            color: white;
+        }
+
+        .btn-primary,
+        .fc-daygrid-event {
+            background-color: #007593;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 상단 네비게이션 바 -->
+    <div class="header-nav">
+        <nav>
+            <a href="{{ url_for('account') }}">계정</a>
+            <a href="{{ url_for('dashboard') }}">대시보드</a>
+            <a href="{{ url_for('calendar') }}" class="active">캘린더</a>
+        </nav>
+        <div class="user-info">
+            {{ session['username'] }}님
+            {% if session['is_admin'] == 1 %} (교수) {% else %} (학생) {% endif %}
+            <a href="{{ url_for('logout') }}">로그아웃</a>
+        </div>
+    </div>
+
+    <!-- 캘린더 래퍼 -->
+    <div class="calendar-wrapper">
+        <div id="calendar"></div>
+    </div>
+
+     <!-- 모달 -->
+     <div class="modal fade" id="calendarModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">일정 편집</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="calendar_content">일정 내용</label>
+                        <input type="text" class="form-control" id="calendar_content">
+                        <label for="calendar_start_date">시작 날짜</label>
+                        <input type="date" class="form-control" id="calendar_start_date">
+                        <label for="calendar_end_date">종료 날짜</label>
+                        <input type="date" class="form-control" id="calendar_end_date">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" id="saveCalendar">저장</button>
+                    <button type="button" class="btn btn-danger" id="deleteCalendar">삭제</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">취소</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.7.0/main.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            var calendarEl = document.getElementById('calendar');
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                timeZone: 'Asia/Seoul',
+                initialView: 'dayGridMonth',
+                events: '/get_events',
+                editable: true,
+                selectable: true,
+
+                select: function (info) {
+                    $('#calendar_content').val('');
+                    $('#calendar_start_date').val(info.startStr);
+                    $('#calendar_end_date').val(info.endStr);
+                    $('#saveCalendar').data('event-id', null); // 신규 이벤트 생성
+                    $('#calendarModal').modal('show');
+                },
+
+                eventClick: function (info) {
+                    var event = info.event;
+                    $('#calendar_content').val(event.title);
+                    $('#calendar_start_date').val(event.startStr);
+
+                    if (event.end) {
+                        var endDate = new Date(event.end);
+                        endDate.setDate(endDate.getDate() - 1);
+                        $('#calendar_end_date').val(endDate.toISOString().split('T')[0]);
+                    } else {
+                        $('#calendar_end_date').val(event.startStr);
+                    }
+
+                    $('#saveCalendar').data('event-id', event.id);
+                    $('#calendarModal').modal('show');
+                }
+            });
+            calendar.render();
+
+            $('#saveCalendar').on('click', function () {
+                var eventId = $(this).data('event-id');
+                var title = $('#calendar_content').val();
+                var start = $('#calendar_start_date').val();
+                var end = $('#calendar_end_date').val();
+
+                if (!title || !start) {
+                    alert("일정 제목과 시작 날짜를 입력하세요.");
+                    return;
+                }
+
+                if (end) {
+                    var endDate = new Date(end);
+                    endDate.setDate(endDate.getDate() + 1);
+                    end = endDate.toISOString().split('T')[0];
+                }
+
+                if (eventId) {
+                    $.ajax({
+                        url: `/update_event/${eventId}`,
+                        type: 'PUT',
+                        contentType: 'application/json',
+                        data: JSON.stringify({ title: title, start: start, end: end }),
+                        success: function () {
+                            var event = calendar.getEventById(eventId);
+                            event.setProp('title', title);
+                            event.setStart(start);
+                            event.setEnd(end || start);
+                            $('#calendarModal').modal('hide');
+                            alert("일정이 업데이트되었습니다.");
+                        },
+                        error: function (xhr, status, error) {
+                            console.error("Error updating event:", error);
+                            alert("일정을 업데이트하는 중 문제가 발생했습니다.");
+                        }
+                    });
+                } else {
+                    $.ajax({
+                        url: '/add_event',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({ title: title, start: start, end: end }),
+                        success: function (response) {
+                            if (response.status === 'success') {
+                                calendar.addEvent({
+                                    id: response.id,
+                                    title: title,
+                                    start: start,
+                                    end: end
+                                });
+                                $('#calendarModal').modal('hide');
+                                alert("새 일정이 추가되었습니다.");
+                            } else {
+                                alert("일정을 추가하는 중 문제가 발생했습니다.");
+                            }
+                        },
+                        error: function (xhr, status, error) {
+                            console.error("Error adding event:", error);
+                            alert("일정을 추가할 수 없습니다.");
+                        }
+                    });
+                }
+            });
+
+            $('#deleteCalendar').on('click', function () {
+                var eventId = $('#saveCalendar').data('event-id');
+                if (eventId) {
+                    $.ajax({
+                        url: `/delete_event/${eventId}`,
+                        type: 'DELETE',
+                        success: function () {
+                            var event = calendar.getEventById(eventId);
+                            event.remove();
+                            $('#calendarModal').modal('hide');
+                            alert("일정이 삭제되었습니다.");
+                        },
+                        error: function (xhr, status, error) {
+                            console.error("Error deleting event:", error);
+                            alert("일정을 삭제할 수 없습니다.");
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

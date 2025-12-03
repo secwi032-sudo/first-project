@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <title>로그인</title>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        header img {
+            width: 400px;
+            height: auto;
+        }
+
+        .container {
+            max-width: 450px;
+            margin: 0 auto;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="submit"] {
+            width: calc(100% - 20px);
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        input[type="submit"] {
+            background-color: #edb826;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        input[type="submit"]:hover {
+            background-color: #007593;
+        }
+
+        .signup-link {
+            text-align: center;
+            margin-top: 10px;
+            color: #888;
+        }
+
+        .signup-link a {
+            color: #007593;
+            text-decoration: none;
+        }
+
+        .signup-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+
+    <script>
+        // flash 메시지를 alert 팝업창으로 표시
+        function showFlashMessages() {
+            const messages = JSON.parse(document.getElementById("flash-messages").textContent);
+            messages.forEach(message => alert(message));
+        }
+    </script>
+</head>
+
+<body>
+
+    <header>
+        <img src="{{ url_for('static', filename='images/usw_logo.png') }}" alt="로고">
+    </header>
+
+    <div class="container">
+        <h2>로그인</h2>
+        <form action="/login" method="POST">
+            <input type="text" name="studentID" placeholder="아이디" required>
+            <input type="password" name="password" placeholder="비밀번호" required>
+            <input type="submit" value="로그인">
+        </form>
+        <div class="signup-link">
+            <p>아직 회원이 아니신가요? <a href="{{ url_for('register')}}">회원가입</a></p>
+        </div>
+    </div>
+
+    <!-- flash 메시지를 JSON 형태로 HTML에 숨긴 요소에 저장 -->
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <script>
+                window.onload = showFlashMessages;
+            </script>
+            <div id="flash-messages" style="display: none;">{{ messages | tojson }}</div>
+        {% endif %}
+    {% endwith %}
+
+</body>
+
+</html>

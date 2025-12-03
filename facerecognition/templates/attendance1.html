@@ -1,0 +1,53 @@
+<!-- templates/attendance.html -->
+{% extends "base2.html" %}
+
+{% block content %}
+    <h2 style="color: #11235A; margin-bottom: 20px;">출결 조회</h2>
+    
+    <!-- 출석 버튼 -->
+    <form action="/attendance" method="post" style="margin-bottom: 20px;">
+        <input type="hidden" name="course_id" value="{{ course_id }}">
+        <input type="hidden" name="student_id" value="{{ student_id }}">
+        <button type="submit" style="background-color: #11235A; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">출석하기</button>
+    </form>
+
+    <div style="display: flex; gap: 20px;">
+        <!-- 캠 박스 -->
+        <div class="camera-box" style="background-color: white; border-radius: 10px; padding: 20px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); flex: 3; position: relative;">
+            <h3 style="color: #11235A;">캠 영역</h3>
+            <!-- 캠 피드 -->
+            <img src="{{ url_for('video_feed') }}" width="100%" height="570px" alt="Camera Feed" style="border-radius: 8px; object-fit: cover;">
+            <button style="position: absolute; top: 10px; right: 10px; background-color: #11235A; color: white; padding: 8px 12px; border: none; border-radius: 5px; cursor: pointer; transition: background-color 0.3s;">출결 종료</button>
+        </div>
+
+        <!-- 출석 확인 박스 -->
+        <div class="attendance-check-box" style="background-color: white; border-radius: 10px; padding: 20px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;">
+            <h3 style="color: #11235A; margin-bottom: 10px;">출석 확인</h3>
+            <h4 style="color: #333; margin-bottom: 20px;">출석 학생 리스트</h4>
+            <ul id="attendance-list" style="list-style-type: none; padding: 0; width: 100%; text-align: center;">
+                <!-- 출석한 학생 이름을 동적으로 추가할 영역 -->
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // 출석 확인 함수: 서버에서 출석 정보를 가져와서 업데이트
+        function updateAttendanceList() {
+            fetch('/get_attendance')  // 서버의 엔드포인트에서 출석 정보를 가져옴
+                .then(response => response.json())
+                .then(data => {
+                    const attendanceList = document.getElementById('attendance-list');
+                    attendanceList.innerHTML = '';  // 기존 리스트 초기화
+                    data.forEach(student => {
+                        const listItem = document.createElement('li');
+                        listItem.textContent = student;  // 학생 이름 추가
+                        attendanceList.appendChild(listItem);
+                    });
+                })
+                .catch(error => console.error("출석 리스트 업데이트 중 오류:", error));
+        }
+
+        // 주기적으로 출석 리스트 업데이트 (5초마다)
+        setInterval(updateAttendanceList, 5000);
+    </script>
+{% endblock %}

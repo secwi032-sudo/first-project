@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <title>출결 조회</title>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* 상단 네비게이션 바 */
+        .header-nav {
+            background-color: #11235A;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 30px;
+            height: 60px; /* 고정 높이 설정 */
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-nav img {
+            height: 40px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            padding: 8px 16px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            line-height: 1; /* 높이 일관성 */
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .nav-links a img {
+            width: 20px;
+            height: 20px;
+            filter: brightness(0) invert(1);
+        }
+
+        .nav-links a:hover {
+            background-color: #f0f0f0;
+            color: #11235A;
+        }
+
+        .nav-links a.active {
+            background-color: #e0e0e0;
+            color: #11235A;
+        }
+
+        .user-info {
+            color: white;
+            font-size: 0.9em;
+            line-height: 1; /* 높이 일관성 */
+        }
+
+        .user-info a {
+            color: white;
+            margin-left: 10px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        /* 출결 조회 콘텐츠 */
+        .content {
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .camera-box {
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            width: 70%;
+            position: relative;
+            text-align: center;
+        }
+        .attendance-check-box {
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            width: 28%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .attendance-check-box h4 {
+            margin-bottom: 10px;
+            color: #11235A;
+        }
+        .camera-box button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 8px 12px;
+            background-color: #11235A;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .camera-box button:hover {
+            background-color: #0e1c3c;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 상단 네비게이션 바 -->
+<div class="header-nav">
+    <div>
+        <img src="{{ url_for('static', filename='images/suwon_logo.png') }}" alt="USW 로고">
+    </div>
+    <div class="nav-links">
+        <a href="{{ url_for('account') }}" {% if active_page == 'account' %}class="active"{% endif %}>
+            <img src="{{ url_for('static', filename='images/account.png') }}" alt="계정 아이콘">
+            계정
+        </a>
+        <a href="{{ url_for('dashboard') }}" {% if active_page == 'dashboard' %}class="active"{% endif %}>
+            <img src="{{ url_for('static', filename='images/dashboard1.png') }}" alt="대시보드 아이콘">
+            대시보드
+        </a>
+        <a href="{{ url_for('calendar') }}" {% if active_page == 'calendar' %}class="active"{% endif %}>
+            <img src="{{ url_for('static', filename='images/calendar.png') }}" alt="캘린더 아이콘">
+            캘린더
+        </a>
+    </div>
+    <div class="user-info">
+        {{ session['username'] }}님
+        {% if session['is_admin'] == 1%}
+            (교수)
+        {% else %}
+            (학생)
+        {% endif %}
+        <a href="{{ url_for('logout') }}">로그아웃</a>
+    </div>
+</div>
+
+<!-- 출결 조회 콘텐츠 -->
+<div class="content">
+    {% block content %}
+    {% endblock %}
+</div>
+
+</body>
+</html>
